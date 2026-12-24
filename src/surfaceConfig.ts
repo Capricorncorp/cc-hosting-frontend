@@ -9,6 +9,11 @@ export const STOREFRONT_ORIGIN = MOONSHOT_PROFILE
   ? 'https://hosting.moonshot-ai.in'
   : 'https://hosting.capricorncorp.com'
 
+/** Only the retired company address moves. A reseller keeps its own address. */
+export function surfaceSupportEmail(email: string) {
+  return email === 'support@capricorncorp.com' ? 'support@moonshot-ai.in' : email
+}
+
 export function surfaceBrand(name?: string, logo?: string) {
   if (MOONSHOT_PROFILE && (!name || /^(capricorncorp|moonshot ai)$/i.test(name.trim()))) {
     return { name: 'Moonshot AI', logo: undefined }
