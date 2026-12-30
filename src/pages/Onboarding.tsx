@@ -69,7 +69,12 @@ interface OnboardingStatus {
   finished_at: string | null;
   next_check_at: string | null;
   steps: OnboardingStep[];
+  nameservers?: string[];
 }
+
+// The account service names the nameservers it accepts; its answer always wins. These two were the only ones
+// before it could do so, so the page never recommends a pair that the service would still report as wrong.
+const NAMESERVERS_BEFORE = ['ns1.capricorncorphosting.com', 'ns2.capricorncorphosting.com'];
 
 const STEP_LABELS: Record<string, string> = {
   create_account: 'Create hosting account',
@@ -131,6 +136,7 @@ export default function Onboarding({ onComplete }: { onComplete?: () => void } =
   const [probe, setProbe] = useState<DomainProbe | null>(null);
   const [probeLoading, setProbeLoading] = useState(false);
   const [probeError, setProbeError] = useState('');
+  const nameservers = [status?.nameservers, probe?.ourNs].find(list => list?.length) ?? NAMESERVERS_BEFORE;
   const probeDebounce = useRef<number | null>(null);
   const [acknowledgedExisting, setAcknowledgedExisting] = useState(false);
 
@@ -510,8 +516,9 @@ export default function Onboarding({ onComplete }: { onComplete?: () => void } =
 
           <div style={{ background: '#0f2340', borderRadius: 10, padding: 16, marginTop: 16 }}>
             <div style={{ color: branding.text_muted, fontSize: 12, fontWeight: 600, marginBottom: 8 }}>AFTER SETUP, POINT YOUR NAMESERVERS TO:</div>
-            <div style={{ color: branding.text_primary, fontSize: 14, fontFamily: 'monospace' }}>{probe?.ourNs?.[0] || 'ns1.capricorncorphosting.com'}</div>
-            <div style={{ color: branding.text_primary, fontSize: 14, fontFamily: 'monospace' }}>{probe?.ourNs?.[1] || 'ns2.capricorncorphosting.com'}</div>
+            {nameservers.map(name => (
+              <div key={name} style={{ color: branding.text_primary, fontSize: 14, fontFamily: 'monospace' }}>{name}</div>
+            ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24, gap: 12, flexWrap: 'wrap' }}>
             <button onClick={() => setStep(1)} style={{ padding: '12px 24px', background: '#1e293b', color: branding.text_secondary, border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -599,6 +606,7 @@ export default function Onboarding({ onComplete }: { onComplete?: () => void } =
           status={status}
           phase={provisioningPhase}
           domain={domain || status?.domain || ''}
+          nameservers={nameservers}
           branding={branding}
           onComplete={onComplete}
           onStartOver={() => {
@@ -626,11 +634,12 @@ export default function Onboarding({ onComplete }: { onComplete?: () => void } =
 //   - Retry/support CTAs on failure
 
 function ProvisioningView({
-  status, phase = 'waiting', domain, branding, onComplete, onStartOver,
+  status, phase = 'waiting', domain, nameservers, branding, onComplete, onStartOver,
 }: {
   status: OnboardingStatus | null;
   phase?: 'waiting' | 'no_payment';
   domain: string;
+  nameservers: string[];
   branding: ReturnType<typeof useTheme>['branding'];
   onComplete?: () => void;
   onStartOver?: () => void;
@@ -743,8 +752,7 @@ function ProvisioningView({
               At your domain registrar (GoDaddy / Namecheap / Google Domains / wherever you registered <strong>{domain}</strong>), replace the existing nameservers with:
             </p>
             <div style={{ marginTop: 12, padding: 12, background: branding.surface_dark, borderRadius: 8, fontFamily: 'monospace', fontSize: 13, color: branding.text_primary }}>
-              ns1.capricorncorphosting.com<br />
-              ns2.capricorncorphosting.com
+              {nameservers.map(name => <div key={name}>{name}</div>)}
             </div>
             <p style={{ color: branding.text_muted, fontSize: 12, marginTop: 12, marginBottom: 0 }}>
               We check propagation every few minutes. SSL will be issued automatically once your domain points to us — typically within 4 hours of updating nameservers.
